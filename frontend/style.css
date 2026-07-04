@@ -18,14 +18,14 @@ a {
 
 /* Tokens live in theme.css — keep fallbacks here for pages that load style.css alone */
 :root {
-    --primary: #4F46E5;
-    --primary-color: #4F46E5;
-    --secondary: #7C3AED;
-    --accent: #06B6D4;
+    --primary: #11753b;
+    --primary-color: #11753b;
+    --secondary: #1da05a;
+    --accent: #34d399;
     --background: #F8FAFC;
     --text: #0F172A;
-    --primary-gradient: linear-gradient(135deg, #4F46E5, #7C3AED);
-    --primary-dark: #4338CA;
+    --primary-gradient: linear-gradient(135deg, #11753b, #0d5e30);
+    --primary-dark: #0d5e30;
     --success-color: #22C55E;
     --error-color: #EF4444;
     --warning-color: #F59E0B;
@@ -38,9 +38,9 @@ a {
     --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.12);
     --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --green-50: #EEF2FF;
-    --green-100: #E0E7FF;
-    --green-200: #C7D2FE;
+    --green-50: #f0faf4;
+    --green-100: #d4f1e0;
+    --green-200: #a8d5b5;
 }
 
 html {

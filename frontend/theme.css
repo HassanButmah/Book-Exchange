@@ -622,6 +622,19 @@ select:focus {
     color: #fff !important;
 }
 
+.chat-header #chatUserName,
+.chat-header .user-name,
+.chat-header h2,
+.chat-header .chat-email,
+.chat-header .chat-back-btn {
+    color: #fff !important;
+}
+
+.chat-header .chat-user-avatar {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+}
+
 .conversation-item {
     border-color: var(--border) !important;
 }

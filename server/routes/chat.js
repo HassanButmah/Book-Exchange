@@ -2,303 +2,300 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 
-let lastBook = null;
+/** Per-client last book id (for follow-ups like "هل متوفر؟") — always re-fetched live from DB */
+const lastBookByClient = new Map();
+
+function clientKey(req) {
+    return req.ip || req.headers['x-forwarded-for'] || 'anon';
+}
+
+function conditionLabel(condition) {
+    if (condition === 'New') return 'جديد';
+    if (condition === 'Used') return 'مستعمل';
+    return condition || 'غير محدد';
+}
+
+/** Live availability text from current DB row */
+function availabilityInfo(book) {
+    const status = book.status || (book.is_available ? 'available' : 'unavailable');
+    const visible = book.is_visible !== false;
+
+    if (status === 'available' && visible && book.is_available !== false) {
+        return {
+            available: true,
+            short: 'متوفر',
+            sentence: `موجود ومتوفر للتبادل`,
+        };
+    }
+    if (status === 'reserved') {
+        return {
+            available: false,
+            short: 'محجوز',
+            sentence: `موجود لكنه محجوز حالياً`,
+        };
+    }
+    return {
+        available: false,
+        short: 'غير متوفر',
+        sentence: `غير متوفر حالياً (مش ظاهر للتبادل)`,
+    };
+}
+
+function formatBookLine(book) {
+    const av = availabilityInfo(book);
+    return `«${book.title}» — ${av.short} — صاحب الحساب: ${book.owner_name} — الحالة: ${conditionLabel(book.condition)}`;
+}
+
+async function fetchBookById(id) {
+    const result = await pool.query(
+        `SELECT
+            b.id, b.title, b.description, b.condition,
+            b.is_available, b.status, b.is_visible,
+            u.name AS owner_name
+         FROM books b
+         JOIN users u ON u.id = b.owner_id
+         WHERE b.id = $1`,
+        [id]
+    );
+    return result.rows[0] || null;
+}
+
+async function searchBooksLive(searchText, limit = 5) {
+    const q = `%${searchText.trim()}%`;
+    const result = await pool.query(
+        `SELECT
+            b.id, b.title, b.description, b.condition,
+            b.is_available, b.status, b.is_visible,
+            u.name AS owner_name
+         FROM books b
+         JOIN users u ON u.id = b.owner_id
+         WHERE b.title ILIKE $1 OR b.description ILIKE $1
+         ORDER BY
+            CASE WHEN b.is_visible = TRUE AND b.status = 'available' THEN 0
+                 WHEN b.is_visible = TRUE THEN 1
+                 ELSE 2 END,
+            b.created_at DESC
+         LIMIT $2`,
+        [q, limit]
+    );
+    return result.rows;
+}
+
+async function listAvailableBooks(limit = 8) {
+    const result = await pool.query(
+        `SELECT
+            b.id, b.title, b.description, b.condition,
+            b.is_available, b.status, b.is_visible,
+            u.name AS owner_name
+         FROM books b
+         JOIN users u ON u.id = b.owner_id
+         WHERE b.is_visible = TRUE
+           AND b.status = 'available'
+           AND b.is_available = TRUE
+         ORDER BY b.created_at DESC
+         LIMIT $1`,
+        [limit]
+    );
+    return result.rows;
+}
+
+function fallbackParse(message) {
+    const msg = message.trim();
+    const lower = msg.toLowerCase();
+
+    const listHints = ['شو الكتب', 'ما هي الكتب', 'قائمة الكتب', 'الكتب المتوفرة', 'كتب متوفرة', 'احدث الكتب', 'أحدث الكتب', 'list books'];
+    if (listHints.some((h) => lower.includes(h) || msg.includes(h))) {
+        return { intent: 'LIST', book: '' };
+    }
+
+    let intent = 'SEARCH';
+    if (/صاحب|مالك|مين عندو|مين عنده|لمن|منو صاحب|whose|owner/i.test(msg)) intent = 'OWNER';
+    else if (/متاح|متوفر|موجود|مش موجود|غير متوفر|محجوز|available|exist/i.test(msg)) intent = 'AVAILABILITY';
+    else if (/حالة|جديد|مستعمل|condition/i.test(msg)) intent = 'CONDITION';
+
+    let book = '';
+    const patterns = [
+        /كتاب\s+["«]?(.+?)["»]?\s*$/i,
+        /كتاب\s+(.+?)(?:\s*\?|\s*؟|$)/i,
+        /(?:عن|حول)\s+["«]?(.+?)["»]?(?:\s*\?|\s*؟|$)/i,
+        /["«](.+?)["»]/,
+    ];
+    for (const p of patterns) {
+        const m = msg.match(p);
+        if (m && m[1] && m[1].trim().length > 1) {
+            book = m[1].trim().replace(/[؟?!.]+$/, '').trim();
+            break;
+        }
+    }
+
+    const followUps = ['متاح', 'متوفر', 'موجود', 'مش موجود', 'غير متوفر', 'صاحبه', 'المالك', 'حالته', 'حالة', 'محجوز', 'هل متاح', 'هل متوفر'];
+    if (followUps.some((w) => lower === w || msg === w || lower === w + '?' || msg === w + '؟')) {
+        book = '';
+    }
+
+    const offTopic = /طقس|سياسة|رياضة|طبخ|برمجة عامة|weather|joke|نكتة/i.test(msg);
+    if (offTopic && !book) intent = 'OTHER';
+
+    return { intent, book };
+}
+
+async function parseIntent(message, groqApiKey) {
+    if (!groqApiKey) return fallbackParse(message);
+
+    try {
+        const llmResponse = await fetch(
+            'https://api.groq.com/openai/v1/chat/completions',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${groqApiKey}`,
+                },
+                body: JSON.stringify({
+                    model: 'llama-3.3-70b-versatile',
+                    messages: [{
+                        role: 'user',
+                        content: `أنت مصنّف نوايا لمنصة تبادل كتب جامعية فقط.
+استخرج JSON فقط (بدون نص إضافي):
+
+{
+  "intent": "OWNER|AVAILABILITY|CONDITION|SEARCH|LIST|OTHER",
+  "book": "اسم الكتاب أو فارغ"
+}
+
+القواعد:
+- OWNER: من صاحب الكتاب / اسم الحساب
+- AVAILABILITY: موجود، مش موجود، متوفر، مش متوفر، محجوز، متاح
+- CONDITION: جديد أو مستعمل
+- SEARCH: هل يوجد كتاب معيّن / معلومات عامة عن كتاب
+- LIST: قائمة الكتب المتوفرة أو أحدث الكتب
+- OTHER: أي سؤال خارج نطاق الكتب في المنصة
+- إذا السؤال متابعة بدون اسم كتاب (مثل: هل متوفر؟) اترك book فارغاً
+
+رسالة المستخدم:
+${message}`,
+                    }],
+                    temperature: 0.1,
+                    max_tokens: 150,
+                }),
+            }
+        );
+
+        const llmData = await llmResponse.json();
+        if (!llmResponse.ok) return fallbackParse(message);
+
+        const responseText = llmData.choices?.[0]?.message?.content || '';
+        const clean = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(clean);
+
+        if (!parsed.intent) return fallbackParse(message);
+
+        const followUpWords = ['متاح', 'متوفر', 'موجود', 'مش موجود', 'صاحبه', 'المالك', 'حالته', 'حالة', 'محجوز', 'هو', 'هذا'];
+        let book = (parsed.book || '').trim();
+        if (book && followUpWords.includes(book.toLowerCase())) book = '';
+
+        return { intent: parsed.intent, book };
+    } catch (err) {
+        console.error('Intent parse error:', err.message);
+        return fallbackParse(message);
+    }
+}
+
+function answerForBook(book, intent) {
+    const av = availabilityInfo(book);
+
+    if (intent === 'OWNER') {
+        return `👤 صاحب كتاب «${book.title}» هو: ${book.owner_name} (اسم الحساب على المنصة).`;
+    }
+
+    if (intent === 'AVAILABILITY') {
+        if (av.available) {
+            return `✅ نعم، كتاب «${book.title}» ${av.sentence}. صاحب الحساب: ${book.owner_name}.`;
+        }
+        return `❌ كتاب «${book.title}» ${av.sentence}. صاحب الحساب: ${book.owner_name}.`;
+    }
+
+    if (intent === 'CONDITION') {
+        return `📖 حالة كتاب «${book.title}»: ${conditionLabel(book.condition)}. التوفر: ${av.short}. صاحب الحساب: ${book.owner_name}.`;
+    }
+
+    // SEARCH / default book info
+    return `📚 كتاب «${book.title}»: ${av.sentence}. صاحب الحساب: ${book.owner_name}. الحالة: ${conditionLabel(book.condition)}.`;
+}
 
 router.post('/', async (req, res) => {
     try {
         const { message } = req.body;
-
-        if (!message) {
-            return res.json({
-                reply: 'يرجى كتابة رسالة.'
-            });
+        if (!message || !String(message).trim()) {
+            return res.json({ reply: 'يرجى كتابة رسالة عن كتاب في المنصة.' });
         }
 
+        const key = clientKey(req);
         const groqApiKey = process.env.GROQ_API_KEY;
-        if (!groqApiKey) {
-            console.warn('⚠️ GROQ_API_KEY not found in environment variables');
+        const { intent, book: bookQuery } = await parseIntent(String(message), groqApiKey);
+
+        console.log('[chat]', { intent, bookQuery, client: key });
+
+        // Off-topic — books domain only
+        if (intent === 'OTHER' && !bookQuery) {
             return res.json({
-                reply: '🤖 معذرة، المساعد الذكي غير متاح حالياً. يمكنك البحث عن الكتب مباشرة من المتجر.'
+                reply: '🤖 أقدر أساعدك فقط ضمن منصة تبادل الكتب: هل الكتاب موجود/متوفر، ومن صاحب الحساب. مثال: «هل كتاب Operating Systems متوفر؟» أو «من صاحب كتاب Database؟»',
             });
         }
 
-        // Call Groq API with error handling
-        let llmResponse;
-        try {
-            llmResponse = await fetch(
-                'https://api.groq.com/openai/v1/chat/completions',
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${groqApiKey}`
-                    },
-                    body: JSON.stringify({
-                        model: 'llama-3.3-70b-versatile',
-                        messages: [{
-                            role: 'user',
-                            content: `أنت مساعد لمنصة تبادل الكتب الجامعية. 
+        // Live list of available books
+        if (intent === 'LIST') {
+            const books = await listAvailableBooks(8);
+            if (!books.length) {
+                return res.json({ reply: '📚 لا توجد كتب متوفرة حالياً في المنصة.' });
+            }
+            lastBookByClient.set(key, books[0].id);
+            const lines = books.map((b, i) => `${i + 1}. ${formatBookLine(b)}`).join('\n');
+            return res.json({
+                reply: `📚 أحدث الكتب المتوفرة الآن (بيانات مباشرة):\n${lines}`,
+            });
+        }
 
-استخرج ONLY JSON بالشكل التالي (بدون نص إضافي):
-
-{
-  "intent": "OWNER|AVAILABILITY|CONDITION|SEARCH|OTHER",
-  "book": "اسم الكتاب أو فارغ",
-  "contextFromLastMessage": true/false
-}
-
-أمثلة:
-
-رسالة: مين صاحب كتاب Operating System
-{
-  "intent": "OWNER",
-  "book": "Operating System",
-  "contextFromLastMessage": false
-}
-
-رسالة: مين مالك كتاب Database Design؟
-{
-  "intent": "OWNER",
-  "book": "Database Design",
-  "contextFromLastMessage": false
-}
-
-رسالة: هل متاح؟
-{
-  "intent": "AVAILABILITY",
-  "book": "",
-  "contextFromLastMessage": true
-}
-
-رسالة المستخدم:
-${message}
-
-أجب JSON فقط بدون نص إضافي.`
-                        }],
-                        temperature: 0.3,
-                        max_tokens: 200
-                    })
+        // Follow-up on last book — always re-fetch live
+        if (!bookQuery) {
+            const lastId = lastBookByClient.get(key);
+            if (lastId) {
+                const live = await fetchBookById(lastId);
+                if (live) {
+                    return res.json({ reply: answerForBook(live, intent === 'OTHER' ? 'SEARCH' : intent) });
                 }
-            );
-        } catch (fetchErr) {
-            console.error('Groq API network error:', fetchErr.message);
-            return res.json({
-                reply: '🤖 خطأ في الاتصال بخادم المساعد الذكي. حاول مرة أخرى.'
-            });
-        }
-
-        const llmData = await llmResponse.json();
-
-        if (!llmResponse.ok) {
-            console.error('Groq API Error:', llmData);
-            return res.json({
-                reply: '🤖 معذرة، حدث خطأ في خادم المساعد الذكي. حاول مرة أخرى.'
-            });
-        }
-
-        let parsed;
-        try {
-            const responseText = llmData.choices?.[0]?.message?.content || '';
-            if (!responseText) {
-                throw new Error('No response from Groq');
+                lastBookByClient.delete(key);
             }
-
-            const cleanResponse = responseText
-                .replace(/```json/g, '')
-                .replace(/```/g, '')
-                .trim();
-
-            parsed = JSON.parse(cleanResponse);
-        } catch (parseErr) {
-            console.error('Parse error:', parseErr.message);
-            console.log('Raw Groq response:', llmData);
-
             return res.json({
-                reply: '🤖 لم أتمكن من فهم سؤالك. جرب مثلاً: "من صاحب كتاب Database Design؟"'
+                reply: '🤖 حدّد اسم الكتاب من فضلك. مثال: «هل كتاب Operating Systems متوفر؟» أو «من صاحب كتاب Web Development؟»',
             });
         }
 
-        if (!parsed.intent) {
+        // Live search — includes newly added books
+        const matches = await searchBooksLive(bookQuery, 5);
+
+        if (!matches.length) {
             return res.json({
-                reply: '🤖 معذرة، لم أتمكن من فهم السؤال. اسأل عن صاحب الكتاب أو توفره.'
+                reply: `📚 لم أجد كتاباً باسم «${bookQuery}» في المنصة حالياً (مش موجود في البيانات الحية). جرّب اسماً أقرب أو اسأل: «شو الكتب المتوفرة؟»`,
             });
         }
 
-        const intent = parsed.intent;
-        let searchText = parsed.book?.trim() || '';
+        lastBookByClient.set(key, matches[0].id);
 
-        const followUpWords = [
-            'متاح',
-            'متوفر',
-            'موجود',
-            'صاحبه',
-            'المالك',
-            'حالته',
-            'حالة',
-            'هو',
-            'هذا',
-            'ذلك'
-        ];
-
-        if (
-            searchText &&
-            followUpWords.includes(searchText.toLowerCase())
-        ) {
-            searchText = '';
+        if (matches.length === 1) {
+            return res.json({ reply: answerForBook(matches[0], intent === 'OTHER' ? 'SEARCH' : intent) });
         }
 
-        console.log('Intent:', intent, 'Book:', searchText);
-
-        // Check last book for follow-up questions
-        if (
-            lastBook &&
-            (
-                !searchText ||
-                searchText.length === 0
-            )
-        ) {
-            if (intent === 'OWNER') {
-                return res.json({
-                    reply: `👤 صاحب كتاب "${lastBook.title}" هو ${lastBook.owner_name}.`
-                });
-            }
-
-            if (intent === 'CONDITION') {
-                return res.json({
-                    reply: `📖 حالة كتاب "${lastBook.title}" هي ${lastBook.condition}.`
-                });
-            }
-
-            if (intent === 'AVAILABILITY') {
-                return res.json({
-                    reply: lastBook.is_available
-                        ? `✅ نعم، كتاب "${lastBook.title}" متاح للتبادل.`
-                        : `❌ لا، كتاب "${lastBook.title}" غير متاح حالياً.`
-                });
-            }
-        }
-
-        // Search for book in database
-        const result = await pool.query(
-            `
-            SELECT
-                b.id,
-                b.title,
-                b.description,
-                b.condition,
-                b.is_available,
-                b.status,
-                u.name AS owner_name
-            FROM books b
-            JOIN users u
-                ON b.owner_id = u.id
-            WHERE
-                b.is_visible = TRUE
-                AND (
-                    b.title ILIKE $1
-                    OR b.description ILIKE $1
-                )
-            LIMIT 1
-            `,
-            [`%${searchText}%`]
-        );
-
-        const book = result.rows[0];
-
-        if (!book) {
-            return res.json({
-                reply: '📚 لم أجد هذا الكتاب في المنصة. جرب البحث عن كتاب آخر!'
-            });
-        }
-
-        // Save last book for follow-up questions
-        lastBook = book;
-
-        // Handle different intents
-        if (intent === 'OWNER') {
-            return res.json({
-                reply: `👤 صاحب كتاب "${book.title}" هو ${book.owner_name}.`
-            });
-        }
-
-        if (intent === 'AVAILABILITY') {
-            return res.json({
-                reply: book.is_available
-                    ? `✅ نعم، كتاب "${book.title}" متاح للتبادل.`
-                    : `❌ لا، كتاب "${book.title}" غير متاح حالياً.`
-            });
-        }
-
-        if (intent === 'CONDITION') {
-            return res.json({
-                reply: `📖 حالة كتاب "${book.title}" هي ${book.condition}.`
-            });
-        }
-
-        if (intent === 'SEARCH') {
-            return res.json({
-                reply: book.is_available
-                    ? `✅ نعم، كتاب "${book.title}" موجود ومتاح للتبادل.`
-                    : `📖 نعم، كتاب "${book.title}" موجود لكنه غير متاح حالياً.`
-            });
-        }
-
-        // For OTHER intent, use Groq for free-form answer
-        let answerResponse;
-        try {
-            answerResponse = await fetch(
-                'https://api.groq.com/openai/v1/chat/completions',
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${groqApiKey}`
-                    },
-                    body: JSON.stringify({
-                        model: 'llama-3.3-70b-versatile',
-                        messages: [{
-                            role: 'user',
-                            content: `أنت مساعد ذكي لمنصة تبادل الكتب الجامعية.
-
-بيانات الكتاب:
-${book ? JSON.stringify(book, null, 2) : 'لا توجد بيانات كتاب محددة'}
-
-السؤال من المستخدم:
-${message}
-
-أجب بالعربية وباختصار (جملة أو اثنتان فقط). كن مفيداً وودياً.`
-                        }],
-                        temperature: 0.7,
-                        max_tokens: 150
-                    })
-                }
-            );
-        } catch (fetchErr) {
-            console.error('Groq answer API network error:', fetchErr.message);
-            return res.json({
-                reply: `📚 وجدت كتاب "${book.title}" لـ ${book.owner_name}.`
-            });
-        }
-
-        const answerData = await answerResponse.json();
-
-        if (!answerResponse.ok) {
-            console.error('Groq answer API error:', answerData);
-            return res.json({
-                reply: `📚 وجدت كتاب "${book.title}" لـ ${book.owner_name}.`
-            });
-        }
-
-        const answerText = answerData.choices?.[0]?.message?.content || `📚 وجدت كتاب "${book.title}" لـ ${book.owner_name}.`;
-
+        // Multiple matches — live summary
+        const lines = matches.map((b, i) => `${i + 1}. ${formatBookLine(b)}`).join('\n');
+        const primary = answerForBook(matches[0], intent === 'OTHER' ? 'SEARCH' : intent);
         return res.json({
-            reply: answerText
+            reply: `${primary}\n\nوجدت أيضاً نتائج أخرى (بيانات مباشرة):\n${lines}`,
         });
-
     } catch (err) {
-        console.error('CHAT ERROR:', err.message);
+        console.error('CHAT ERROR:', err);
         return res.json({
-            reply: '🤖 معذرة، حدث خطأ غير متوقع. حاول مرة أخرى لاحقاً.'
+            reply: '🤖 معذرة، حدث خطأ أثناء جلب بيانات الكتب. حاول مرة أخرى.',
         });
     }
 });

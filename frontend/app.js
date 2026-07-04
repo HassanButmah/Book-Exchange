@@ -373,24 +373,35 @@ function openBookModal(bookId, books) {
         : (book.image_url ? [book.image_url] : []);
     buildCarousel(imgs);
 
-    // Show message button
+    // Show actions based on role / ownership
     const token = localStorage.getItem('token');
     const actionsDiv = document.getElementById('exchangeActions');
-    if (token && currentUser && currentUser.id !== book.owner_id) {
-        actionsDiv.innerHTML = `
-            <button class="btn btn-secondary" onclick="startMessageWithUser(${book.owner_id}, '${escapeHtml(book.owner_name)}', ${bookId})">📨 إرسال رسالة</button>
-        `;
-    } else if (!token) {
-        actionsDiv.innerHTML = `<p style="color:#666;text-align:center;">يرجى <a href="login.html">تسجيل الدخول</a> للتواصل مع صاحب الكتاب</p>`;
-    } else {
-        actionsDiv.innerHTML = `
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const isOwner = currentUser && Number(currentUser.id) === Number(book.owner_id);
+    let actionsHtml = '';
+
+    if (token && isOwner) {
+        actionsHtml = `
             <div class="own-book-actions">
                 <p class="own-book-label">هذا كتابك</p>
                 <button type="button" class="btn-edit" onclick="goToEditBook(${bookId})">✏️ تعديل</button>
+                <button type="button" class="btn btn-danger" onclick="deleteBook(${bookId})">🗑️ حذف</button>
             </div>
         `;
+    } else if (token && !isOwner) {
+        actionsHtml = `
+            <button class="btn btn-secondary" onclick="startMessageWithUser(${book.owner_id}, '${escapeHtml(book.owner_name)}', ${bookId})">📨 إرسال رسالة</button>
+        `;
+        if (isAdmin) {
+            actionsHtml += `
+                <button type="button" class="btn btn-danger admin-delete-btn" onclick="deleteBook(${bookId})">🗑️ حذف الكتاب (مدير)</button>
+            `;
+        }
+    } else if (!token) {
+        actionsHtml = `<p style="color:#666;text-align:center;">يرجى <a href="login.html">تسجيل الدخول</a> للتواصل مع صاحب الكتاب</p>`;
     }
 
+    actionsDiv.innerHTML = actionsHtml;
     document.getElementById('bookModal').classList.remove('hidden');
 }
 
@@ -623,12 +634,26 @@ async function deleteBook(bookId) {
             headers: { 'Authorization': `Bearer ${token}` },
         });
 
-        if (!response.ok) throw new Error('Failed to delete book');
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.message || 'Failed to delete book');
+        }
 
         showToast('تم حذف الكتاب بنجاح', 'success');
-        loadMyBooks();
+
+        const modal = document.getElementById('bookModal');
+        if (modal) modal.classList.add('hidden');
+
+        const page = window.location.pathname.split('/').pop();
+        if (page === 'marketplace.html' && typeof loadBooks === 'function') {
+            loadBooks();
+        } else if (page === 'my-books.html' && typeof loadMyBooks === 'function') {
+            loadMyBooks();
+        } else if (page === 'admin.html' && typeof loadBooks === 'function') {
+            loadBooks();
+        }
     } catch (err) {
-        showToast('فشل حذف الكتاب', 'error');
+        showToast(err.message || 'فشل حذف الكتاب', 'error');
         console.error(err);
     }
 }

@@ -1588,8 +1588,14 @@ input::placeholder {
     font-size: 0.95rem;
 }
 
-.own-book-actions .btn-edit {
+.own-book-actions .btn-edit,
+.own-book-actions .btn-danger {
     margin: 0;
+}
+
+.modal-actions .admin-delete-btn {
+    margin-top: 0.5rem;
+    width: 100%;
 }
 
 /* ==================== LOADING STATE ==================== */

@@ -3111,7 +3111,7 @@ input::placeholder {
 .admin-stat-number {
     font-size: 2.2rem;
     font-weight: 800;
-    background: linear-gradient(135deg, #a855f7, #6366f1);
+    background: linear-gradient(135deg, #11753b, #0d5e30);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -3278,7 +3278,7 @@ input::placeholder {
 /* ── My-books edit button ─────────────────────────────────────────────────── */
 
 .btn-edit {
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    background: linear-gradient(135deg, #11753b 0%, #1da05a 100%);
     color: #fff;
     border: none;
     border-radius: 10px;

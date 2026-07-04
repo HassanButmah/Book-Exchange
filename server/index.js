@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const chatRoutes = require('./routes/chat');
 const bodyParser = require('body-parser');
 const path = require('path');
 require('dotenv').config();
@@ -44,7 +43,6 @@ app.use('/api', (req, res, next) => {
 });
 
 // Routes
-app.use('/api/chat', chatRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/exchanges', exchangeRoutes);

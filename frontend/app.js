@@ -1057,59 +1057,6 @@ if (messageInput) {
 if (sendBtn) {
     sendBtn.addEventListener("click", sendMessage);
 }
-// ==================== CHATBOT ====================
-
-function toggleChatbot() {
-    const box = document.getElementById("chatbotBox");
-    if (!box) return;
-    box.classList.toggle("hidden");
-}
-
-async function sendChatbotMessage() {
-    const input = document.getElementById("chatbotInput");
-    if (!input) return;
-
-    const text = input.value.trim();
-    if (!text) return;
-
-    const messages = document.getElementById("chatbotMessages");
-    if (!messages) return;
-
-    messages.innerHTML += `<div class="user-msg">${escapeHtml(text)}</div>`;
-    input.value = "";
-
-    messages.innerHTML += `<div class="bot-msg" id="loading">⏳ جاري التفكير...</div>`;
-    messages.scrollTop = messages.scrollHeight;
-
-    const reply = await askGemma(text);
-    const loading = document.getElementById("loading");
-    if (loading) loading.remove();
-
-    messages.innerHTML += `<div class="bot-msg">${escapeHtml(reply)}</div>`;
-    messages.scrollTop = messages.scrollHeight;
-}
-
-async function askGemma(query) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: query })
-        });
-
-        if (!response.ok) {
-            console.error('Chat API error:', response.status);
-            return '🤖 عذراً، حدث خطأ في الخادم. حاول لاحقاً.';
-        }
-
-        const data = await response.json();
-        return data.reply || data.response || '🤖 لم أستطع فهم سؤالك. حاول مرة أخرى.';
-    } catch (err) {
-        console.error('Chatbot error:', err);
-        return '🤖 خطأ في الاتصال. تأكد من اتصالك بالإنترنت.';
-    }
-}
-
 // ==================== EDIT BOOK PAGE ====================
 
 /** Navigate to the edit page, carrying the book ID in the URL */

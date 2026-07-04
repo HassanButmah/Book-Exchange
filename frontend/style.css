@@ -1536,10 +1536,11 @@ input::placeholder {
 
 .modal-image {
     width: 100%;
-    height: 300px;
-    object-fit: cover;
+    height: 360px;
+    object-fit: contain;
+    object-position: center;
     border-radius: 15px;
-    background: var(--primary-gradient);
+    background: #eef2f0;
 }
 
 .modal-details {
@@ -3261,11 +3262,11 @@ input::placeholder {
     width: 340px;
     min-width: 260px;
     max-width: 340px;
-    height: 320px;
+    height: 420px;
     flex-shrink: 0;
     border-radius: 18px;
     overflow: hidden;
-    background: #f0f4ff;
+    background: #eef2f0;
     box-shadow: var(--shadow-md);
 }
 
@@ -3294,7 +3295,8 @@ input::placeholder {
 .carousel-slide img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
     border-radius: 18px;
 }
 
@@ -3507,7 +3509,7 @@ input::placeholder {
     .modal-carousel {
         width: 100%;
         max-width: 100%;
-        height: 220px;
+        height: min(55vh, 360px);
         border-radius: 12px;
     }
 }
@@ -3848,7 +3850,8 @@ button[type="submit"].send-btn {
     }
 
     .modal-image {
-        height: 240px;
+        height: min(50vh, 320px);
+        object-fit: contain;
     }
 
     .modal-content {
@@ -3898,11 +3901,11 @@ button[type="submit"].send-btn {
         margin: 0;
     }
 
-    /* Carousel on modal */
+    /* Carousel on modal — full image, no crop */
     .modal-carousel {
         width: 100%;
         max-width: 100%;
-        height: 200px;
+        height: min(55vh, 360px);
     }
 
     /* Messages page */
@@ -4072,8 +4075,9 @@ button[type="submit"].send-btn {
     }
 
     .modal-image {
-        height: 180px;
+        height: min(48vh, 300px);
         border-radius: 10px;
+        object-fit: contain;
     }
 
     .modal-close {
@@ -4084,9 +4088,9 @@ button[type="submit"].send-btn {
         font-size: 1.5rem;
     }
 
-    /* Carousel */
+    /* Carousel — full image, no crop */
     .modal-carousel {
-        height: 160px;
+        height: min(50vh, 320px);
         border-radius: 10px;
     }
 

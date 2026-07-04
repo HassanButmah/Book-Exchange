@@ -445,33 +445,110 @@
 
         /* ==================== RESPONSIVE ==================== */
         @media (max-width: 768px) {
+            .navbar {
+                height: 56px;
+            }
+
             .nav-container {
-                padding: 0 20px;
-                gap: 20px;
+                padding: 0 12px;
+                gap: 8px;
+            }
+
+            .nav-brand {
+                gap: 8px;
+                font-size: 13px;
+                min-width: 0;
+                flex-shrink: 1;
+            }
+
+            .nav-brand img {
+                width: 28px;
+                height: 28px;
+                flex-shrink: 0;
+            }
+
+            .nav-brand span {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .nav-buttons {
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .btn-login,
+            .btn-register {
+                padding: 6px 10px;
+                font-size: 12px;
+                border-radius: 6px;
+                white-space: nowrap;
+                line-height: 1.2;
+            }
+
+            .hero {
+                margin-top: 56px;
+                min-height: calc(100vh - 56px);
             }
 
             .hero-container {
                 grid-template-columns: 1fr;
-                gap: 40px;
-                padding: 0 20px;
+                gap: 24px;
+                padding: 24px 16px;
+            }
+
+            .hero-image {
+                justify-content: center;
             }
 
             .hero-image img {
-                width: 220px;
-                height: 220px;
+                width: 160px;
+                height: 160px;
+            }
+
+            .hero-content {
+                text-align: center;
             }
 
             .hero-content h1 {
-                font-size: 36px;
+                font-size: 28px;
             }
 
             .hero-content h2 {
-                font-size: 20px;
+                font-size: 18px;
+            }
+
+            .hero-content p {
+                font-size: 15px;
+                margin-bottom: 20px;
             }
 
             .hero-stats {
-                grid-template-columns: 1fr;
-                gap: 15px;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .stat-box {
+                padding: 14px 10px;
+            }
+
+            .stat-box h3 {
+                font-size: 22px;
+            }
+
+            .stat-box span {
+                font-size: 12px;
+            }
+
+            /* Third stat spans full width under the first two */
+            .stat-box:last-child {
+                grid-column: 1 / -1;
+            }
+
+            .hero-btn {
+                padding: 12px 32px;
+                font-size: 15px;
             }
 
             .features {
@@ -496,6 +573,18 @@
                 width: 70px;
                 height: 70px;
                 font-size: 40px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .nav-brand span {
+                display: none;
+            }
+
+            .btn-login,
+            .btn-register {
+                padding: 6px 8px;
+                font-size: 11px;
             }
         }
     </style>

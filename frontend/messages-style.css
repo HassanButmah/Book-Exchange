@@ -227,15 +227,18 @@
 
 .chat-user-info {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    gap: 6px;
     flex: 1;
     min-width: 0;
+    text-align: center;
 }
 
 .chat-user-avatar {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--msg-primary), var(--msg-secondary));
     display: flex;
@@ -244,33 +247,39 @@
     color: #fff;
     font-weight: 700;
     flex-shrink: 0;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
 }
 
 .user-name-wrapper {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 2px;
-    flex: 1;
     min-width: 0;
+    max-width: 100%;
 }
 
-.user-name {
-    font-size: 0.95rem;
+.user-name,
+.chat-user-info h2.user-name,
+.chat-user-info #chatUserName {
+    font-size: 0.9rem;
     font-weight: 700;
-    color: var(--msg-text);
+    color: #1a1a1a !important;
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    max-width: 220px;
+    line-height: 1.3;
 }
 
 .chat-email {
     color: var(--msg-text-secondary);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     margin: 0;
-    display: flex;
+    display: none;
     align-items: center;
+    justify-content: center;
     gap: 4px;
 }
 

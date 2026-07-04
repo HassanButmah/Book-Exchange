@@ -1971,14 +1971,17 @@ input::placeholder {
 .chat-user-info {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     flex: 1;
+    text-align: center;
 }
 
 .chat-user-info h2 {
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    color: #111;
+    color: #1a1a1a;
     margin: 0;
 }
 
@@ -2296,16 +2299,18 @@ input::placeholder {
 
 .user-name-wrapper {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
 }
 
 .chat-user-info h2,
 .user-name {
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 700 !important;
-    color: #fff !important;
+    color: #1a1a1a !important;
     margin: 0;
+    text-align: center;
 }
 
 .online-indicator {

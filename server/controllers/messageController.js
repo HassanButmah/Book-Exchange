@@ -147,22 +147,26 @@ const getConversations = async (req, res) => {
 
 // Get unread message count
 const getUnreadCount = async (req, res) => {
+    if (!req.user?.id) {
+        return res.status(401).json({ error: 'Authentication required', unread_count: 0 });
+    }
+
     const user_id = req.user.id;
 
     try {
         const result = await pool.query(
-            `SELECT COUNT(*) as unread_count FROM messages 
+            `SELECT COUNT(*)::int AS unread_count FROM messages 
              WHERE receiver_id = $1 AND is_read = FALSE`,
             [user_id]
         );
 
         res.json({
             success: true,
-            unread_count: parseInt(result.rows[0].unread_count)
+            unread_count: result.rows[0].unread_count || 0
         });
     } catch (err) {
         console.error('Error fetching unread count:', err);
-        res.status(500).json({ error: 'حدث خطأ في جلب عدد الرسائل غير المقروءة' });
+        res.status(500).json({ error: 'حدث خطأ في جلب عدد الرسائل غير المقروءة', unread_count: 0 });
     }
 };
 

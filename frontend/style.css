@@ -456,6 +456,40 @@ input::placeholder {
     border-radius: 10px;
     transition: all 0.25s ease;
     white-space: nowrap;
+    position: relative;
+}
+
+/* Unread messages badge — WhatsApp / Messenger style */
+#mainNavbar .nav-link-messages .nav-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#mainNavbar .nav-link-messages .nav-msg-badge,
+.nav-msg-badge {
+    position: absolute;
+    top: -7px;
+    left: -9px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #fff;
+    pointer-events: none;
+    z-index: 2;
+}
+
+#mainNavbar .nav-link-messages .nav-msg-badge[hidden],
+.nav-msg-badge[hidden] {
+    display: none !important;
 }
 
 #mainNavbar .nav-links a:hover {

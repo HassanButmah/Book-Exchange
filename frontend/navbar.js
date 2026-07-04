@@ -102,12 +102,19 @@
                 if (l.adminOnly) return token && user?.role === 'admin';
                 return !l.authOnly || token;
             })
-            .map(l => `
+            .map(l => {
+                const isMessages = l.href === 'messages.html';
+                const badge = isMessages
+                    ? `<span class="nav-msg-badge" id="navUnreadBadge" hidden aria-label="رسائل غير مقروءة"></span>`
+                    : '';
+                return `
                 <li>
-                    <a href="${l.href}" class="nav-link${page === l.href ? ' active' : ''}">
-                        <span class="nav-icon">${l.icon}</span>${l.label}
+                    <a href="${l.href}" class="nav-link${isMessages ? ' nav-link-messages' : ''}${page === l.href ? ' active' : ''}">
+                        <span class="nav-icon">${l.icon}${badge}</span>
+                        <span class="nav-link-label">${l.label}</span>
                     </a>
-                </li>`)
+                </li>`;
+            })
             .join('');
 
         // Desktop: show user info + dropdown. Mobile: user info inside drawer.
@@ -209,6 +216,63 @@
         }[m]));
     }
 
+    // ── unread messages badge (WhatsApp-style) ───────────────────────────────
+
+    function apiBase() {
+        const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        return isLocal ? 'http://localhost:5000/api' : '/api';
+    }
+
+    function updateNavUnreadBadge(count) {
+        const badge = document.getElementById('navUnreadBadge');
+        if (!badge) return;
+
+        const n = Number(count) || 0;
+        if (n <= 0) {
+            badge.hidden = true;
+            badge.textContent = '';
+            return;
+        }
+
+        badge.hidden = false;
+        badge.textContent = n > 99 ? '99+' : String(n);
+    }
+
+    async function refreshNavUnreadBadge() {
+        const token = getToken();
+        if (!token) {
+            updateNavUnreadBadge(0);
+            return;
+        }
+
+        try {
+            const res = await fetch(`${apiBase()}/messages/unread-count`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            updateNavUnreadBadge(data.unread_count ?? data.unreadCount ?? 0);
+        } catch (err) {
+            // Silent — badge is non-critical
+        }
+    }
+
+    window.refreshNavUnreadBadge = refreshNavUnreadBadge;
+
+    let unreadPollTimer = null;
+
+    function startUnreadPolling() {
+        if (unreadPollTimer) clearInterval(unreadPollTimer);
+        if (!getToken()) return;
+
+        refreshNavUnreadBadge();
+        unreadPollTimer = setInterval(refreshNavUnreadBadge, 8000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refreshNavUnreadBadge();
+        });
+    }
+
     // ── init ─────────────────────────────────────────────────────────────────
 
     function init() {
@@ -219,6 +283,7 @@
         document.querySelectorAll('.auth-only').forEach(el => {
             el.style.display = token ? '' : 'none';
         });
+        startUnreadPolling();
     }
 
     if (document.readyState === 'loading') {

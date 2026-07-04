@@ -111,6 +111,9 @@ window.loadConversations = async function () {
         if (data.success) {
             displayConversations(data.data);
             updateUnreadCount(data.data);
+            if (typeof window.refreshNavUnreadBadge === 'function') {
+                window.refreshNavUnreadBadge();
+            }
         }
     } catch (e) {
         console.log(e);
@@ -207,6 +210,10 @@ window.openConversation = async function(
 
     if(data.success){
         displayMessages(data.data);
+        // Messages marked as read on server — refresh nav badge
+        if (typeof window.refreshNavUnreadBadge === 'function') {
+            window.refreshNavUnreadBadge();
+        }
 
         document.getElementById('noConversationSelected').style.display='none';
         document.getElementById('messagesContent').style.display='flex';

@@ -6,9 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إنشاء حساب - تبادل الكتب</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth-bg.css">
     <style>
         body {
             margin: 0;
+            overflow-x: hidden;
         }
 
         .reg-wrapper {
@@ -16,7 +18,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #ffffff;
+            background: transparent;
             padding: 20px;
         }
 
@@ -363,6 +365,51 @@
 </head>
 
 <body>
+    <!-- 3D book background -->
+    <div class="auth-bg" aria-hidden="true">
+        <div class="auth-orb auth-orb-1"></div>
+        <div class="auth-orb auth-orb-2"></div>
+        <div class="auth-orb auth-orb-3"></div>
+
+        <div class="auth-scene">
+            <div class="mini-book mini-book-1"></div>
+            <div class="mini-book mini-book-2"></div>
+            <div class="mini-book mini-book-3"></div>
+            <div class="mini-book mini-book-4"></div>
+
+            <div class="book-3d">
+                <div class="book-inner-page left p2"><div class="page-lines"></div></div>
+                <div class="book-inner-page left"><div class="page-lines"></div></div>
+                <div class="book-inner-page right p2"><div class="page-lines"></div></div>
+                <div class="book-inner-page right"><div class="page-lines"></div></div>
+
+                <div class="book-cover book-cover-left">
+                    <div class="book-cover-face">
+                        <svg class="book-cover-icon" viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="2">
+                            <rect x="8" y="10" width="14" height="28" rx="2"/>
+                            <rect x="26" y="8" width="14" height="30" rx="2"/>
+                        </svg>
+                        <span class="book-cover-title">جامعة<br>الخليل</span>
+                    </div>
+                </div>
+                <div class="book-cover book-cover-right">
+                    <div class="book-cover-face">
+                        <svg class="book-cover-icon" viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="2">
+                            <path d="M8 12C8 10.9 8.9 10 10 10H38C39.1 10 40 10.9 40 12V36C40 37.1 39.1 38 38 38H10C8.9 38 8 37.1 8 36Z"/>
+                            <path d="M16 16h20M16 22h20M16 28h15" stroke-linecap="round"/>
+                        </svg>
+                        <span class="book-cover-title">تبادل<br>الكتب</span>
+                    </div>
+                </div>
+
+                <div class="book-page-stack"></div>
+                <div class="book-spine"></div>
+            </div>
+        </div>
+
+        <div class="auth-bg-blur"></div>
+    </div>
+
     <div class="reg-wrapper">
         <div class="reg-card">
 

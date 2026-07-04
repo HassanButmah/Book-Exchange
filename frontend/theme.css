@@ -609,12 +609,36 @@ select:focus {
 .own-book-label { color: var(--muted) !important; }
 
 /* ---------- Messages ---------- */
-.messages-container,
+.messages-container {
+    background: var(--background) !important;
+    color: var(--text) !important;
+}
+
+.messages-layout,
 .messages-panel,
-.conversations-panel {
+.conversations-panel,
+.messages-content,
+.message-input-area {
     background: var(--card) !important;
     border-color: var(--border) !important;
     color: var(--text) !important;
+}
+
+.messages-list,
+.no-conversation-selected {
+    background: var(--background) !important;
+    color: var(--text) !important;
+}
+
+.conversations-header {
+    background: var(--primary-gradient) !important;
+    color: #fff !important;
+    border-bottom: none !important;
+}
+
+.conversations-header h2,
+.conversations-header h2 svg {
+    color: #fff !important;
 }
 
 .chat-header {
@@ -636,7 +660,9 @@ select:focus {
 }
 
 .conversation-item {
+    background: var(--card) !important;
     border-color: var(--border) !important;
+    color: var(--text) !important;
 }
 
 .conversation-item:hover,
@@ -644,22 +670,77 @@ select:focus {
     background: var(--hover-bg) !important;
 }
 
+.conversation-info h3,
+.conversation-info small,
+.last-message {
+    color: inherit;
+}
+
+.conversation-info h3 { color: var(--text) !important; }
+.last-message,
+.conversation-info small { color: var(--muted) !important; }
+
+.search-conversations,
+#messageInput,
+.message-input-area textarea {
+    background: var(--input-bg) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+.message.received .message-content {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+}
+
+.message.sent .message-content {
+    background: var(--primary-gradient) !important;
+    color: #fff !important;
+}
+
 .message-content {
     border-radius: 16px !important;
+}
+
+.empty-state,
+.empty-state p {
+    color: var(--muted) !important;
 }
 
 /* ---------- Admin ---------- */
 .admin-shell,
 .a-stat,
 .admin-table,
-.a-card {
+.a-card,
+.a-table {
     background: var(--card) !important;
     color: var(--text) !important;
     border-color: var(--border) !important;
 }
 
-.a-stat-num { color: var(--primary) !important; }
+.a-stat-num {
+    color: #11753b !important;
+    -webkit-text-fill-color: #11753b !important;
+    background: none !important;
+}
+
+[data-theme="dark"] .a-stat-num {
+    color: #34d399 !important;
+    -webkit-text-fill-color: #34d399 !important;
+}
+
 .a-stat-label { color: var(--muted) !important; }
+
+.a-table th {
+    background: linear-gradient(135deg, #11753b, #0d5e30) !important;
+    color: #fff !important;
+}
+
+.a-btn-purple {
+    background: #d4f1e0 !important;
+    color: #11753b !important;
+}
 
 .admin-tab {
     color: var(--muted) !important;

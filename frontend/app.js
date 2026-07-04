@@ -383,7 +383,12 @@ function openBookModal(bookId, books) {
     } else if (!token) {
         actionsDiv.innerHTML = `<p style="color:#666;text-align:center;">يرجى <a href="login.html">تسجيل الدخول</a> للتواصل مع صاحب الكتاب</p>`;
     } else {
-        actionsDiv.innerHTML = `<p style="color:#666;text-align:center;">هذا كتابك</p>`;
+        actionsDiv.innerHTML = `
+            <div class="own-book-actions">
+                <p class="own-book-label">هذا كتابك</p>
+                <button type="button" class="btn-edit" onclick="goToEditBook(${bookId})">✏️ تعديل</button>
+            </div>
+        `;
     }
 
     document.getElementById('bookModal').classList.remove('hidden');

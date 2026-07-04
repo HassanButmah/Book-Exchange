@@ -451,20 +451,20 @@
 .reg-field input {
     width: 100%;
     padding: 13px 16px;
-    border: 1.5px solid var(--auth-line);
+    border: 1.5px solid #e2e8e4;
     border-radius: 12px;
     font-size: 0.95rem;
     font-family: inherit;
     outline: none;
     box-sizing: border-box;
-    background: var(--auth-green-pale);
+    background: #ffffff;
     color: var(--auth-ink);
     transition: border 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .auth-field input::placeholder,
 .reg-field input::placeholder {
-    color: #9bb5a4;
+    color: #9aa8a0;
 }
 
 .auth-field input:focus,
@@ -598,14 +598,14 @@
 .otp-box {
     width: 46px;
     height: 54px;
-    border: 1.5px solid var(--auth-line);
+    border: 1.5px solid #e2e8e4;
     border-radius: 12px;
     font-size: 1.4rem;
     font-weight: 700;
     text-align: center;
     outline: none;
     transition: border 0.2s, box-shadow 0.2s, transform 0.1s;
-    background: var(--auth-green-pale);
+    background: #ffffff;
     color: var(--auth-ink);
     caret-color: transparent;
     font-family: monospace;
@@ -620,7 +620,7 @@
 
 .otp-box.filled {
     border-color: var(--auth-green-soft);
-    background: #eaf6ee;
+    background: #ffffff;
 }
 
 .otp-box.error {

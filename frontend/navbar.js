@@ -87,7 +87,14 @@
         menu:     `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
         books:    `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
         chevron:  `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+        sun:      `<svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+        moon:     `<svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
     };
+
+        const themeToggleBtn = `
+            <button type="button" class="theme-toggle" data-theme-toggle aria-label="تبديل الوضع الليلي">
+                ${ICONS.sun}${ICONS.moon}
+            </button>`;
 
     const links = [
             { href: 'marketplace.html', label: 'الرئيسية',    icon: ICONS.home,    authOnly: true, adminOnly: false },
@@ -171,8 +178,11 @@
                     ${mobileLogout}
                 </ul>
 
-                <!-- Desktop user section -->
-                ${userSection}
+                <!-- Theme toggle (left of profile) + user section -->
+                <div class="nav-actions-left">
+                    ${themeToggleBtn}
+                    ${userSection}
+                </div>
             </div>`;
 
         // Insert at top of <body> (before any existing nav)
@@ -207,6 +217,20 @@
             });
         }
         document.getElementById('navUserMenu')?.addEventListener('click', e => e.stopPropagation());
+
+        // Wire theme toggle (theme.js may have already run)
+        const themeBtn = navbar.querySelector('[data-theme-toggle]');
+        if (themeBtn) {
+            themeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (window.HUTheme) window.HUTheme.toggle();
+                else if (typeof window.toggleTheme === 'function') window.toggleTheme();
+            });
+            if (window.HUTheme) {
+                themeBtn.classList.toggle('is-dark', window.HUTheme.get() === 'dark');
+            }
+        }
     }
 
     function escapeHtml(str) {

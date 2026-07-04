@@ -16,30 +16,31 @@ a {
     text-decoration: none;
 }
 
+/* Tokens live in theme.css — keep fallbacks here for pages that load style.css alone */
 :root {
-    --primary: #11753b;
-    --primary-color: #11753b;
-    --secondary: #1da05a;
-    --accent: #a8d5b5;
-    --background: #f5f7f5;
-    --text: #1a202c;
-    --primary-gradient: linear-gradient(135deg, #11753b, #0d5e30);
-    --primary-dark: #0d5e30;
-    --success-color: var(--primary);
-    --error-color: #ef476f;
-    --warning-color: #f59e0b;
+    --primary: #4F46E5;
+    --primary-color: #4F46E5;
+    --secondary: #7C3AED;
+    --accent: #06B6D4;
+    --background: #F8FAFC;
+    --text: #0F172A;
+    --primary-gradient: linear-gradient(135deg, #4F46E5, #7C3AED);
+    --primary-dark: #4338CA;
+    --success-color: #22C55E;
+    --error-color: #EF4444;
+    --warning-color: #F59E0B;
     --light-bg: var(--background);
-    --card-bg: #ffffff;
-    --border-color: #e2ece6;
+    --card-bg: #FFFFFF;
+    --border-color: #E2E8F0;
     --text-primary: var(--text);
-    --text-secondary: #6b7280;
-    --shadow-sm: 0 2px 8px rgba(17, 117, 59, 0.08);
-    --shadow-md: 0 8px 24px rgba(17, 117, 59, 0.12);
-    --shadow-lg: 0 20px 48px rgba(17, 117, 59, 0.16);
+    --text-secondary: #64748B;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.12);
     --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --green-50: #f0faf4;
-    --green-100: #d4f1e0;
-    --green-200: #a8d5b5;
+    --green-50: #EEF2FF;
+    --green-100: #E0E7FF;
+    --green-200: #C7D2FE;
 }
 
 html {
@@ -48,10 +49,10 @@ html {
 }
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Vazirmatn', 'Arial';
-    background: linear-gradient(135deg, #F5F5F5 0%, #EEEEEE 100%);
+    font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--background);
     color: var(--text-primary);
-    line-height: 1.8;
+    line-height: 1.7;
     overflow-x: hidden;
 }
 

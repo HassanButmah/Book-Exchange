@@ -1,9 +1,7 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
-// Use DATABASE_URL if set, otherwise fall back to hardcoded Neon connection
-const NEON_URL = 'postgresql://neondb_owner:npg_p0rgdzW4ecyD@ep-divine-boat-atsz6rxj-pooler.c-9.us-east-1.aws.neon.tech/neondb?sslmode=require';
-const connectionString = process.env.DATABASE_URL || NEON_URL;
+const connectionString = process.env.DATABASE_URL;
 
 const pool = new Pool({
     connectionString,

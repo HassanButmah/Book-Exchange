@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'hu_book_exchange_fallback_secret_2025_very_long_key';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 /**
  * authMiddleware – verifies the Bearer JWT.

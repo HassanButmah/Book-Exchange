@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>استعادة الحساب | تبادل الكتب</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="auth-bg.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="library.css" />
+  </head>
+  <body>
+    <main class="auth-wrapper">
+      <div class="auth-card">
+        <div class="auth-card-header"><h1>استعادة الحساب</h1></div>
+        <div class="auth-card-body">
+          <form id="recovery">
+            <div class="auth-field">
+              <label for="email">بريدك الجامعي</label
+              ><input
+                type="email"
+                required
+                id="email"
+                dir="ltr"
+                autocomplete="email"
+              />
+            </div>
+            <div id="phase" hidden>
+              <div class="auth-field">
+                <label for="code">رمز التحقق</label
+                ><input
+                  id="code"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                />
+              </div>
+              <div class="auth-field">
+                <label for="password"
+                  >كلمة مرور جديدة من ١٠ أحرف على الأقل</label
+                ><input
+                  id="password"
+                  minlength="10"
+                  type="password"
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+            <p role="status" id="notice"></p>
+            <button id="send" class="auth-submit">إرسال الرمز</button>
+          </form>
+          <p class="auth-alt">
+            <a href="recover.html" id="again" hidden>طلب رمز آخر</a> ·
+            <a href="login.html">العودة للدخول</a>
+          </p>
+        </div>
+      </div>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id);
+      el("recovery").onsubmit = async (e) => {
+        e.preventDefault();
+        const start = el("phase").hidden;
+        el("send").disabled = true;
+        try {
+          const res = await fetch(
+            "/api/auth/" + (start ? "request-reset" : "reset"),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: el("email").value,
+                code: el("code").value,
+                password: el("password").value,
+              }),
+            },
+          );
+          const d = await res.json();
+          el("notice").textContent = d.error || d.message;
+          if (!res.ok) return;
+          if (start) {
+            el("phase").hidden = false;
+            el("again").hidden = false;
+            el("email").readOnly = true;
+            el("code").required = el("password").required = true;
+            el("send").textContent = "حفظ كلمة المرور";
+            el("code").focus();
+          } else location.replace("login.html");
+        } catch {
+          el("notice").textContent = "تعذّر الاتصال بالخادم";
+        } finally {
+          el("send").disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>

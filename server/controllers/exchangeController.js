@@ -26,7 +26,7 @@ const requestExchange = async (req, res) => {
 
         // Verify books are available
         if (!bookRequested.rows[0].is_available || !bookOffered.rows[0].is_available) {
-            return res.status(400).json({ error: 'One or both books are not available for exchange' });
+            return res.status(400).json({ error: 'أحد الكتابين لم يعد متاحًا للتبادل' });
         }
 
         // Check for existing exchange request
@@ -36,7 +36,7 @@ const requestExchange = async (req, res) => {
         );
 
         if (existing.rows.length > 0) {
-            return res.status(400).json({ error: 'Exchange request already exists' });
+            return res.status(400).json({ error: 'أرسلت طلب التبادل هذا من قبل' });
         }
 
         // Create exchange request
@@ -65,7 +65,7 @@ const getExchangeRequests = async (req, res) => {
                 er.id,
                 er.status,
                 er.created_at,
-                er.requester_id,
+                er.requester_id, er.receiver_id, u2.name as receiver_name,
                 u1.name as requester_name,
                 u1.email as requester_email,
                 b1.id as book_offered_id,
@@ -78,6 +78,7 @@ const getExchangeRequests = async (req, res) => {
                 b2.image_url as book_requested_image
             FROM exchange_requests er
             JOIN users u1 ON er.requester_id = u1.id
+                JOIN users u2 ON er.receiver_id = u2.id
             JOIN books b1 ON er.book_offered_id = b1.id
             JOIN books b2 ON er.book_requested_id = b2.id
             WHERE er.receiver_id = $1 OR er.requester_id = $1
@@ -116,18 +117,19 @@ const acceptExchange = async (req, res) => {
             return res.status(400).json({ error: 'Exchange request is no longer pending' });
         }
 
-        // Update exchange status
-        await pool.query(
-            'UPDATE exchange_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-            ['accepted', exchangeId]
-        );
-
-        // Mark both books as unavailable
-        await pool.query('UPDATE books SET is_available = FALSE WHERE id = $1 OR id = $2', [
-            exchange.rows[0].book_offered_id,
-            exchange.rows[0].book_requested_id
-        ]);
-
+        const accepted = await pool.query(`
+            WITH available AS (
+              SELECT id FROM books WHERE id IN ($2,$3) AND is_available AND is_visible
+              ORDER BY id FOR UPDATE
+            ), chosen AS (
+              UPDATE exchange_requests SET status='accepted',updated_at=now()
+              WHERE id=$1 AND status='pending' AND (SELECT count(*) FROM available)=2
+              RETURNING id
+            )
+            UPDATE books SET is_available=false,is_visible=false,status='unavailable',updated_at=now()
+            WHERE id IN ($2,$3) AND EXISTS (SELECT 1 FROM chosen) RETURNING id
+        `, [exchangeId, exchange.rows[0].book_offered_id, exchange.rows[0].book_requested_id]);
+        if (!accepted.rows.length) return res.status(409).json({error:'الطلب أو أحد الكتابين لم يعد متاحًا.'});
         res.json({ message: 'Exchange accepted' });
     } catch (err) {
         console.error('Accept exchange error:', err);
@@ -156,10 +158,11 @@ const rejectExchange = async (req, res) => {
         }
 
         // Update exchange status
-        await pool.query(
-            'UPDATE exchange_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        const changed = await pool.query(
+            "UPDATE exchange_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND status='pending' RETURNING id",
             ['rejected', exchangeId]
         );
+        if (!changed.rows.length) return res.status(409).json({error:'الطلب لم يعد معلقًا.'});
 
         res.json({ message: 'Exchange rejected' });
     } catch (err) {
@@ -189,10 +192,11 @@ const cancelExchange = async (req, res) => {
         }
 
         // Update exchange status
-        await pool.query(
-            'UPDATE exchange_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        const changed = await pool.query(
+            "UPDATE exchange_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND status='pending' RETURNING id",
             ['rejected', exchangeId]
         );
+        if (!changed.rows.length) return res.status(409).json({error:'الطلب لم يعد معلقًا.'});
 
         res.json({ message: 'Exchange request cancelled' });
     } catch (err) {

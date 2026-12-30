@@ -1,333 +1,77 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>الرسائل - تبادل الكتب</title>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,interactive-widget=resizes-content"
+    />
+    <title>الرسائل · تبادل الكتب</title>
     <script src="theme.js?v=4"></script>
-    <link rel="stylesheet" href="style.css?v=4">
-    <link rel="stylesheet" href="messages-style.css?v=4">
-    <link rel="stylesheet" href="theme.css?v=4">
-<link rel="stylesheet" href="library.css"></head>
-<body>
-
-<!-- Navbar injected by navbar.js -->
-<!-- ================= MAIN ================= -->
-<main class="messages-container">
-
-    <div class="messages-header">
-        <h1>
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            الرسائل
-        </h1>
-        <p>تواصل مع الطلاب الآخرين حول الكتب</p>
-    </div>
-
-    <div class="messages-layout">
-
-        <!-- ============ CHAT PANEL ============ -->
-        <section class="messages-panel" id="messagesPanel">
-
-            <div class="chat-header" id="chatHeader" style="display:none;">
-                <button class="chat-back-btn" id="chatBackBtn" style="display:none;" onclick="backToConversations()">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                </button>
-                <div class="chat-user-info">
-                    <div class="chat-user-avatar" id="chatUserAvatar"></div>
-                    <div class="user-name-wrapper">
-                        <h2 id="chatUserName" class="user-name"></h2>
-                        <p id="chatUserEmail" class="chat-email"><span class="online-indicator"></span></p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="no-conversation-selected" id="noConversationSelected">
-                <div class="empty-state">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#a8d5b5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:12px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <p>اختر محادثة لبدء التواصل</p>
-                </div>
-            </div>
-
-            <div class="messages-content" id="messagesContent" style="display:none;">
-                <div class="messages-list" id="messagesList"></div>
-
-                <div class="message-input-area">
-                    <form id="messageForm" onsubmit="sendMessage(event)">
-                        <textarea id="messageInput" placeholder="أكتب رسالتك هنا..." rows="1" required></textarea>
-                        <button type="submit" class="send-btn" aria-label="إرسال الرسالة">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============ CONVERSATIONS ============ -->
-        <aside class="conversations-panel">
-
-            <div class="conversations-header">
-                <h2>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    المحادثات
-                </h2>
-                <div class="unread-badge" id="unreadCount" style="display:none;"></div>
-            </div>
-
-            <input type="text" id="searchConversations" placeholder="ابحث في المحادثات..." class="search-conversations">
-
-            <div class="conversations-list" id="conversationsList">
-                <div class="empty-state">
-                    <p>📭 لا توجد محادثات</p>
-                    <small>ابدأ محادثة من صفحة الكتب</small>
-                </div>
-            </div>
-
-        </aside>
-
-    </div>
-</main>
-
-<!-- ================= TOAST ================= -->
-<div id="toast" class="toast"></div>
-
-<!-- ================= SCRIPTS ================= -->
-<script src="navbar.js"></script>
-<script src="app.js"></script>
-
-<script>
-const _IS_LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-window.API_BASE_URL = _IS_LOCAL ? 'http://localhost:5000/api' : '/api';
-window.currentConversationUserId = null;
-window.currentBookId = null;
-window.messagesRefreshInterval = null;
-
-/* LOAD CONVERSATIONS */
-window.loadConversations = async function () {
-    try {
-        const res = await fetch(`${window.API_BASE_URL}/messages/conversations`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-
-        const data = await res.json();
-
-        if (data.success) {
-            displayConversations(data.data);
-            updateUnreadCount(data.data);
-            if (typeof window.refreshNavUnreadBadge === 'function') {
-                window.refreshNavUnreadBadge();
-            }
-        }
-    } catch (e) {
-        console.log(e);
-    }
-};
-
-/* DISPLAY CONVERSATIONS */
-function displayConversations(conversations) {
-    const list = document.getElementById('conversationsList');
-
-    if (!conversations.length) {
-        list.innerHTML = `<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a8d5b5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>لا توجد محادثات</p></div>`;
-        return;
-    }
-
-    list.innerHTML = conversations.map(c => `
-    <div class="conversation-item${c.conversation_user_id === window.currentConversationUserId ? ' active' : ''}"
-        data-user-id="${c.conversation_user_id}"
-        onclick="openConversation(${c.conversation_user_id}, null, '${escapeHtml(c.user_name)}', '${escapeHtml(c.user_email)}')">
-
-        <div class="conversation-avatar">${c.user_name.charAt(0)}</div>
-
-        <div class="conversation-info">
-            <h3>${escapeHtml(c.user_name)}</h3>
-            <p class="last-message">
-                ${c.last_message?.substring(0,40) || ''}...
-            </p>
-            <small>${new Date(c.last_message_time).toLocaleTimeString('ar-SA')}</small>
+    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="theme.css?v=4" />
+    <link rel="stylesheet" href="library.css" />
+    <link rel="stylesheet" href="messages-style.css?v=6" />
+  </head>
+  <body>
+    <main class="inbox">
+      <aside>
+        <header>
+          <h1>الرسائل</h1>
+          <b id="total" hidden></b>
+        </header>
+        <input
+          id="findChat"
+          type="search"
+          aria-label="ابحث في المحادثات"
+          placeholder="ابحث بالاسم أو الرسالة الأخيرة"
+        />
+        <div id="threads">جارٍ التحميل…</div>
+      </aside>
+      <section>
+        <div id="welcome">
+          <img src="images/shelf.svg" alt="" />
+          <h2>عن أيّ كتاب تبحث؟</h2>
+          <p>اختر محادثة، أو افتح كتابًا لتراسل صاحبه.</p>
+          <a href="marketplace.html">تصفّح الكتب ←</a>
         </div>
-
-        ${c.unread_count ? `<span class="unread-badge">${c.unread_count}</span>` : ''}
-    </div>
-`).join('');
-
-    // Update active state
-    const currentItem = list.querySelector(`[data-user-id="${window.currentConversationUserId}"]`);
-    if (currentItem) {
-        currentItem.classList.add('active');
-    }
-}
-
-/* UNREAD COUNT */
-function updateUnreadCount(conversations) {
-    const total = conversations.reduce((a,b)=>a+(b.unread_count||0),0);
-    const badge = document.getElementById('unreadCount');
-
-    if (total > 0) {
-        badge.style.display = 'block';
-        badge.textContent = total;
-    } else {
-        badge.style.display = 'none';
-    }
-}
-
-/* BACK TO CONVERSATIONS - Mobile only */
-window.backToConversations = function() {
-    const conversationsPanel = document.querySelector('.conversations-panel');
-    const messagesPanel = document.getElementById('messagesPanel');
-    
-    if (window.innerWidth < 768) {
-        // Mobile: hide chat, show conversations
-        conversationsPanel.classList.remove('hidden-mobile');
-        messagesPanel.classList.remove('full-width-mobile');
-        document.getElementById('chatBackBtn').style.display = 'none';
-        window.currentConversationUserId = null;
-    }
-};
-
-/* OPEN CONVERSATION */
-window.openConversation = async function(
-    userId,
-    bookId = null,
-    userName = '',
-    userEmail = ''
-) {
-
-    document.getElementById("chatUserName").textContent = userName || '';
-    document.getElementById("chatUserEmail").textContent = userEmail ? userEmail.split('@')[0] : '';
-    document.getElementById("chatUserAvatar").textContent = userName ? userName.charAt(0) : '';
-
-    window.currentConversationUserId = userId;
-    window.currentBookId = bookId;
-
-    const res = await fetch(
-        `${window.API_BASE_URL}/messages/conversation?user_id=${userId}`,
-        {
-            headers:{
-                Authorization:`Bearer ${localStorage.getItem('token')}`
-            }
-        }
-    );
-
-    const data = await res.json();
-
-    if(data.success){
-        displayMessages(data.data);
-        // Messages marked as read on server — refresh nav badge
-        if (typeof window.refreshNavUnreadBadge === 'function') {
-            window.refreshNavUnreadBadge();
-        }
-
-        document.getElementById('noConversationSelected').style.display='none';
-        document.getElementById('messagesContent').style.display='flex';
-        document.getElementById('chatHeader').style.display='flex';
-        
-        // Mobile: show back button and full-width chat
-        if (window.innerWidth < 768) {
-            document.getElementById('chatBackBtn').style.display = 'flex';
-            document.querySelector('.conversations-panel').classList.add('hidden-mobile');
-            document.getElementById('messagesPanel').classList.add('full-width-mobile');
-        }
-    }
-};
-
-/* DISPLAY MESSAGES */
-function displayMessages(messages) {
-    const list = document.getElementById('messagesList');
-    const userId = JSON.parse(localStorage.getItem('user')).id;
-
-    list.innerHTML = messages.map(m => {
-        const isOwn = m.sender_id == userId;
-        const senderName = isOwn ? 'أنت' : (m.sender_name || 'مستخدم');
-        const firstLetter = senderName.charAt(0);
-        
-        return `
-        <div class="message ${isOwn ? 'sent':'received'}">
-            <div class="message-content">
-                <p>${escapeHtml(m.message)}</p>
-                <small>${new Date(m.created_at).toLocaleTimeString('ar-SA', {hour: '2-digit', minute:'2-digit'})}</small>
-            </div>
-        </div>
-    `}).join('');
-
-    // Scroll to bottom after DOM is painted
-    requestAnimationFrame(() => {
-        list.scrollTop = list.scrollHeight;
-    });
-}
-
-/* SEND MESSAGE */
-window.sendMessage = async function(e){
-    e.preventDefault();
-
-    const msg = document.getElementById('messageInput').value.trim();
-    if(!msg) return;
-
-    await fetch(`${window.API_BASE_URL}/messages/send`, {
-        method:'POST',
-        headers:{
-            'Authorization':`Bearer ${localStorage.getItem('token')}`,
-            'Content-Type':'application/json'
-        },
-        body: JSON.stringify({
-            receiver_id: window.currentConversationUserId,
-            book_id: window.currentBookId,
-            message: msg
-        })
-    });
-
-    document.getElementById('messageInput').value='';
-    const currentName  = document.getElementById('chatUserName')?.textContent  || '';
-    const currentEmail = document.getElementById('chatUserEmail')?.textContent || '';
-    openConversation(window.currentConversationUserId, window.currentBookId, currentName, currentEmail);
-};
-
-/* ESCAPE */
-function escapeHtml(text){
-    return text.replace(/[&<>"']/g, m => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
-    }[m]));
-}
-
-/* INIT */
-window.addEventListener('DOMContentLoaded', ()=>{
-
-    if(!localStorage.getItem('token')){
-        location.href='login.html';
-        return;
-    }
-
-    loadConversations();
-    
-    const selectedUserId = sessionStorage.getItem('selectedUserId');
-    if (selectedUserId) {
-        openConversation(
-            Number(selectedUserId),
-            sessionStorage.getItem('selectedBookId'),
-            sessionStorage.getItem('selectedUserName'),
-            sessionStorage.getItem('selectedUserEmail')
-        );
-    }
-    
-    setInterval(loadConversations, 3000);
-
-    // Handle window resize for responsive behavior
-    window.addEventListener('resize', () => {
-        if (window.currentConversationUserId) {
-            // Keep conversation open but update responsive layout
-            const chatBackBtn = document.getElementById('chatBackBtn');
-            if (window.innerWidth < 768) {
-                chatBackBtn.style.display = 'flex';
-            } else {
-                chatBackBtn.style.display = 'none';
-                // Reset mobile classes on desktop
-                document.querySelector('.conversations-panel').classList.remove('hidden-mobile');
-                document.getElementById('messagesPanel').classList.remove('full-width-mobile');
-            }
-        }
-    });
-});
-
-</script>
-
-</body>
+        <header hidden id="peer">
+          <button id="returnChat" aria-label="العودة للمحادثات">→</button
+          ><b class="initial"></b>
+          <h2></h2>
+        </header>
+        <div
+          id="historyList"
+          hidden
+          role="log"
+          aria-label="محتوى المحادثة"
+        ></div>
+        <form id="composer" hidden>
+          <textarea
+            rows="1"
+            required
+            aria-label="نص الرسالة"
+            placeholder="اكتب رسالتك هنا…"
+          ></textarea
+          ><button aria-label="إرسال الرسالة">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            >
+              <path d="M22 3 2 12l20 9-4-9zM2 12h16" />
+            </svg>
+          </button>
+        </form>
+      </section>
+    </main>
+    <div id="toastContainer" class="toast-container" role="status"></div>
+    <script src="navbar.js"></script>
+    <script src="app.js"></script>
+    <script src="inbox.js"></script>
+  </body>
 </html>

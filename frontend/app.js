@@ -127,6 +127,7 @@ function loadPageContent() {
  const q=sessionStorage.getItem('hu-query');sessionStorage.removeItem('hu-query');if(q){document.getElementById('searchInput').value=q;performSearch()}else loadBooks();
 }
     if (page === 'my-books.html') loadMyBooks();
+    if (page === 'exchanges.html') loadExchangesPage();
 }
 
 
@@ -397,7 +398,8 @@ function openBookModal(bookId, books) {
         `;
     } else if (token && !isOwner) {
         actionsHtml = `
-            <button class="btn btn-secondary" onclick="startMessageWithUser(${book.owner_id}, '${escapeHtml(book.owner_name)}', ${bookId})">📨 إرسال رسالة</button>
+            <button class="btn btn-primary" data-offer>طلب تبادل</button>
+            <button class="btn btn-secondary" data-contact>إرسال رسالة</button>
         `;
         if (isAdmin) {
             actionsHtml += `
@@ -409,6 +411,8 @@ function openBookModal(bookId, books) {
     }
 
     actionsDiv.innerHTML = actionsHtml;
+    actionsDiv.querySelector('[data-contact]')?.addEventListener('click',()=>startMessageWithUser(book.owner_id, book.owner_name, bookId));
+    actionsDiv.querySelector('[data-offer]')?.addEventListener('click',()=>showExchangeModal(bookId));
     document.getElementById('bookModal').classList.remove('hidden');
 }
 
@@ -578,7 +582,7 @@ async function loadMyBooks() {
         displayMyBooks(books);
     } catch (err) {
         console.error('Error loading my books:', err);
-        showToast('Failed to load your books', 'error');
+        showToast('تعذّر تحميل كتبك', 'error');
     }
 }
 
@@ -755,7 +759,7 @@ function startMessageWithUser(userId, userName, bookId) {
 async function showExchangeModal(bookRequestedId) {
     const token = localStorage.getItem('token');
     if (!token) {
-        showToast('Please login first', 'error');
+        showToast('سجّل الدخول أولاً', 'error');
         return;
     }
 
@@ -766,28 +770,28 @@ async function showExchangeModal(bookRequestedId) {
 
         if (!response.ok) throw new Error('Failed to load user books');
 
-        const userBooks = await response.json();
+        const userBooks = (await response.json()).filter(b=>b.is_available!==false && b.is_visible!==false);
         
         if (userBooks.length === 0) {
-            showToast('Add a book first before requesting exchanges', 'info');
+            showToast('أضف كتاباً أولاً لتتمكن من طلب التبادل', 'info');
             return;
         }
 
         // Create a modal for selecting which book to offer
         let modalHtml = `
-            <div class="modal" id="exchangeSelectModal" style="display: block;">
+            <div class="modal" id="exchangeSelectModal">
                 <div class="modal-content" style="max-width: 500px;">
                     <button class="modal-close" onclick="document.getElementById('exchangeSelectModal').remove()">&times;</button>
-                    <h2>Select a book to offer in exchange</h2>
+                    <h2>اختر كتابًا لعرضه مقابل هذا الكتاب</h2>
                     <div style="max-height: 400px; overflow-y: auto;">
         `;
 
         userBooks.forEach(book => {
             modalHtml += `
-                <div style="padding: 10px; border: 1px solid #ddd; margin: 10px 0; border-radius: 5px; cursor: pointer;" onclick="submitExchange(${bookRequestedId}, ${book.id})">
+                <button class="offer" onclick="submitExchange(${bookRequestedId}, ${book.id})">
                     <strong>${escapeHtml(book.title)}</strong>
-                    <p style="margin: 5px 0; color: #666;">Condition: ${book.condition}</p>
-                </div>
+                    <p style="margin: 5px 0; color: #666;">الحالة: ${escapeHtml(book.condition)}</p>
+                </button>
             `;
         });
 
@@ -815,14 +819,14 @@ async function showExchangeModal(bookRequestedId) {
         document.getElementById('bookModal').classList.add('hidden');
     } catch (err) {
         console.error('Error loading user books:', err);
-        showToast('Failed to load your books', 'error');
+        showToast('تعذّر تحميل كتبك', 'error');
     }
 }
 
 async function submitExchange(bookRequestedId, bookOfferedId) {
     const token = localStorage.getItem('token');
     if (!token) {
-        showToast('Please login first', 'error');
+        showToast('سجّل الدخول أولاً', 'error');
         return;
     }
 
@@ -848,7 +852,7 @@ async function submitExchange(bookRequestedId, bookOfferedId) {
         document.getElementById('bookModal').classList.add('hidden');
     } catch (err) {
         console.error('Error submitting exchange:', err);
-        showToast('Server error', 'error');
+        showToast('تعذّر إتمام العملية. حاول مجددًا', 'error');
     }
 }
 
@@ -870,7 +874,7 @@ async function loadExchangesPage() {
         const exchanges = await response.json();
         displayExchanges(exchanges);
     } catch (err) {
-        console.error('Error loading exchanges:', err);
+        document.getElementById('pendingExchanges').textContent='تعذّر تحميل الطلبات. حدّث الصفحة للمحاولة مجددًا.';
         showToast('فشل تحميل طلبات التبادل', 'error');
     }
 }
@@ -931,7 +935,7 @@ function displayExchanges(exchanges) {
                 <div style="padding: 15px; border: 1px solid #ddd; margin: 10px 0; border-radius: 5px; opacity: 0.7;">
                     <h3>${isRequester ? 'عرضت' : 'تلقيت طلب لـ'}: ${escapeHtml(isRequester ? ex.book_offered_title : ex.book_requested_title)}</h3>
                     <p><strong>${isRequester ? 'مقابل' : 'مقابل'}:</strong> ${escapeHtml(isRequester ? ex.book_requested_title : ex.book_offered_title)}</p>
-                    <p style="color: #666; font-size: 0.9em;">الحالة: <span style="color: ${ex.status === 'accepted' ? '#4caf50' : '#f44336'};">${ex.status === 'accepted' ? 'مقبول' : 'مرفوض'}</span></p>
+                    <p style="color: #666; font-size: 0.9em;">الحالة: <span style="color: ${ex.status === 'accepted' ? '#4caf50' : '#f44336'};">${ex.status === 'accepted' ? 'مقبول' : ex.status === 'completed' ? 'مكتمل' : 'مرفوض أو ملغى'}</span></p>
                 </div>
             `;
         });
@@ -947,7 +951,7 @@ function displayExchanges(exchanges) {
 async function acceptExchange(exchangeId) {
     const token = localStorage.getItem('token');
     if (!token) {
-        showToast('Please login first', 'error');
+        showToast('سجّل الدخول أولاً', 'error');
         return;
     }
 
@@ -972,14 +976,14 @@ async function acceptExchange(exchangeId) {
         loadExchangesPage(); // Reload the page
     } catch (err) {
         console.error('Error accepting exchange:', err);
-        showToast('Server error', 'error');
+        showToast('تعذّر إتمام العملية. حاول مجددًا', 'error');
     }
 }
 
 async function rejectExchange(exchangeId) {
     const token = localStorage.getItem('token');
     if (!token) {
-        showToast('Please login first', 'error');
+        showToast('سجّل الدخول أولاً', 'error');
         return;
     }
 
@@ -1004,7 +1008,7 @@ async function rejectExchange(exchangeId) {
         loadExchangesPage(); // Reload the page
     } catch (err) {
         console.error('Error rejecting exchange:', err);
-        showToast('Server error', 'error');
+        showToast('تعذّر إتمام العملية. حاول مجددًا', 'error');
     }
 }
 
@@ -1033,7 +1037,7 @@ async function cancelExchange(exchangeId) {
 
     } catch (err) {
         console.error('Error cancelling exchange:', err);
-        showToast('Server error', 'error');
+        showToast('تعذّر إتمام العملية. حاول مجددًا', 'error');
     }
 }
 

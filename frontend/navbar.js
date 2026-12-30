@@ -25,7 +25,7 @@
 
     // ── auth guard ───────────────────────────────────────────────────────────
 
-    const PROTECTED = ['add-book.html', 'my-books.html', 'messages.html', 'edit-book.html', 'admin.html'];
+    const PROTECTED = ['exchanges.html', 'add-book.html', 'my-books.html', 'messages.html', 'edit-book.html', 'admin.html'];
 
     function guardAuth() {
         if (PROTECTED.includes(currentPage()) && !getToken()) {
@@ -100,6 +100,7 @@
             { href: 'marketplace.html', label: 'الرئيسية',    icon: ICONS.home,    authOnly: true, adminOnly: false },
             { href: 'add-book.html',    label: 'إضافة كتاب',  icon: ICONS.plus,    authOnly: true,  adminOnly: false },
             { href: 'my-books.html',    label: 'كتبي',         icon: ICONS.book,    authOnly: true,  adminOnly: false },
+            { href: 'exchanges.html', label: 'الطلبات', icon: '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h18l-5-5m5 15H3l5 5"/></svg>', authOnly:true, adminOnly:false },
             { href: 'messages.html',    label: 'الرسائل',      icon: ICONS.message, authOnly: true,  adminOnly: false },
             { href: 'admin.html',       label: 'لوحة التحكم', icon: ICONS.shield,  authOnly: true,  adminOnly: true  },
         ];

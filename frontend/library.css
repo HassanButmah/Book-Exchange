@@ -44,3 +44,42 @@ body .auth-wrapper{padding-block:48px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .library h1{font-size:clamp(30px,min(8.6vw,4.45vw),74px)}@media(max-width:900px){.library h1{font-size:clamp(30px,8.6vw,52px)}}
 body .filters-section,body .empty-state{opacity:1!important;animation:none!important;transform:none!important}body .filters-section :is(input,select){color:var(--ink)!important;background:var(--page)!important}body .empty-state :is(h2,p),body input::placeholder{color:var(--note)!important;opacity:1}
+body .page-container{width:min(1160px,94%);padding:0!important;margin:24px auto 64px}
+body .page-container .page-header{background:linear-gradient(95deg,var(--wash),var(--pane));border:1px solid var(--line);text-align:right;padding:24px 32px;border-radius:24px;margin:0 0 24px;position:relative;overflow:hidden}
+body .page-header h1{font-size:var(--l)!important;color:var(--ink)!important;justify-content:flex-start;margin:0!important}
+body .page-header p{margin:4px 0 0;color:var(--note)!important;font-size:16px!important}
+body .page-header:after{content:"";position:absolute;inset:0 auto 0 24px;width:200px;background:url(images/shelf.svg) center/contain no-repeat}
+body .shelf-add{display:inline-block;padding:8px 20px;margin-top:16px;background:#125847;color:white;border-radius:14px;font-weight:bold;text-decoration:none}
+body .page-container :is(.book-form,.admin-shell){background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
+body .page-container :is(.exchanges-section,.a-stat,.filters-section,.form-container){background:var(--pane)!important;padding:24px!important;border-radius:24px!important;box-shadow:0 8px 24px #12382d0a!important;border:1px solid var(--line)!important}
+body .page-container :is(h2,h3,label,.book-title),body .nav-logo .nav-logo-university{color:var(--ink)!important}
+body .page-container :is(input:not([type=file]),textarea,select,.image-upload-area),body .a-search{background:var(--page)!important;color:var(--ink)!important;border-color:var(--line)!important;border-radius:16px!important;font-size:16px!important}
+body .page-container :is(input,select,textarea):focus{outline:2px solid var(--leaf)!important}
+body .page-container .form-group{margin:0 0 16px!important;gap:8px}
+body .page-container .form-group label{margin:0 0 8px}
+body .page-container :is(.form-hint,.book-owner,.exchanges-list p,.upload-placeholder p){color:var(--note)!important}
+body .page-container .exchanges-list>div{border-radius:16px!important;background:var(--page);border-color:var(--line)!important;opacity:1!important}
+body .page-container .exchanges-section h2{font-size:22px;margin-bottom:16px}
+body .page-container .books-grid{grid-template-columns:repeat(auto-fill,minmax(min(248px,100%),1fr));gap:16px}
+body .page-container .book-card{overflow:hidden;transition:box-shadow .18s,transform .18s}
+body .page-container .book-image{background:var(--wash)!important;height:216px!important}
+body .page-container .book-image img{object-fit:contain!important}
+body .page-container .book-title{overflow-wrap:anywhere;font-size:18px;font-weight:800}
+body .page-container .book-card-content{padding:16px}
+body .page-container .empty-state{grid-column:1/-1;background:var(--pane)!important;border:1px dashed var(--line);padding:32px 16px!important;border-radius:24px;margin:0}
+body .page-container .empty-icon{font-size:0!important;background:url(images/shelf.svg) center/contain no-repeat;height:112px;margin-bottom:8px}
+body .page-container .empty-state h2{font-size:22px!important}
+body #exchangeSelectModal .modal-content{background:var(--surface)!important;color:var(--ink)!important;border-radius:24px!important}
+body #exchangeSelectModal .modal-content p{color:var(--note)!important}
+@media(max-width:720px){body .page-container{margin:16px auto 48px}body .page-header:after{display:none}body .page-container :is(.page-header,.filters-section,.form-container,.exchanges-section){padding:16px!important;margin-bottom:16px!important;border-radius:16px!important}body .page-header h1{font-size:22px!important}body .page-header p{font-size:14px!important}body .page-container .filters-section{gap:8px}body .exchanges-container{gap:0}body .page-container .form-actions{flex-wrap:wrap}}
+body .page-container :is(.books-grid,.book-card,.empty-icon,.form-container,.exchanges-section){animation:none!important;opacity:1!important}
+body .page-container .empty-icon{width:100%}
+body #mainNavbar .nav-logo-university{-webkit-text-fill-color:var(--ink)!important;background:none!important}
+body .page-container textarea::placeholder{color:var(--note)!important}
+body .inbox~.toast-container{bottom:auto!important;top:96px!important;pointer-events:none}
+body .inbox .initial{width:44px;height:44px}
+body .inbox #threads button .initial{grid-row:1/3}
+body #exchangeSelectModal .modal-content{display:block!important;padding:32px!important}
+body #exchangeSelectModal .modal-content h2{margin:16px 0;font-size:22px}
+body #exchangeSelectModal .offer{display:block;text-align:start;width:100%;border-radius:16px;padding:16px;margin-bottom:8px;background:var(--page);border:1px solid var(--line);color:var(--ink);cursor:pointer}
+body #exchangeSelectModal .offer:hover{background:var(--wash)}

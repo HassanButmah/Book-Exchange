@@ -281,7 +281,7 @@ function displayBooks(books) {
         return `
             <div class="book-card" data-book-id="${book.id}">
                 <div class="book-image">
-                    ${imgSrc ? `<img src="${imgSrc}" alt="${escapeHtml(book.title)}" onerror="this.style.display='none'">` : '<span class="book-emoji">📖</span>'}
+                    ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(book.title)}" onerror="this.style.display='none'">` : '<span class="book-emoji">📖</span>'}
                     ${photoCount}
                 </div>
                 <div class="book-card-content">
@@ -326,7 +326,7 @@ let _carouselImages = [];
 let _carouselIndex = 0;
 
 function buildCarousel(images) {
-    const PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"%3E%3Crect fill="%23667eea" width="400" height="600"/%3E%3Ctext x="200" y="300" font-size="120" fill="white" text-anchor="middle"%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E';
+    const PLACEHOLDER = 'images/shelf.svg';
     _carouselImages = images.length > 0 ? images : [PLACEHOLDER];
     _carouselIndex = 0;
 
@@ -337,9 +337,9 @@ function buildCarousel(images) {
 
     track.innerHTML = _carouselImages.map((src, i) => `
         <div class="carousel-slide${i === 0 ? ' active' : ''}">
-            <img src="${sanitizeImageUrl(src) || PLACEHOLDER}"
+            <img src="${escapeHtml(sanitizeImageUrl(src) || PLACEHOLDER)}"
                  alt="صورة ${i + 1}"
-                 onerror="this.src='${PLACEHOLDER}'">
+                 onerror="this.onerror=null;this.src='${PLACEHOLDER}'">
         </div>
     `).join('');
 
@@ -612,7 +612,7 @@ function displayMyBooks(books) {
         return `
         <div class="book-card">
             <div class="book-image">
-                ${imgSrc ? `<img src="${imgSrc}" alt="${escapeHtml(book.title)}" onerror="this.style.display='none'">` : '<span class="book-emoji">📖</span>'}
+                ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(book.title)}" onerror="this.style.display='none'">` : '<span class="book-emoji">📖</span>'}
                 ${photoCount}
             </div>
             <div class="book-card-content">

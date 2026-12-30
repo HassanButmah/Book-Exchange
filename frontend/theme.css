@@ -3,7 +3,7 @@
    Light / Dark via [data-theme] + CSS variables only
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
 
 :root,
 [data-theme="light"] {

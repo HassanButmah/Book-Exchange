@@ -103,14 +103,11 @@ function setupEventListeners() {
     }
 
     if (page === 'marketplace.html') {
-        loadBooks();
         setupFilters();
         setupBookModal();
     }
 
-    if (page === 'my-books.html') {
-        loadMyBooks();
-    }
+
 
 
     if (page === 'edit-book.html') {
@@ -126,7 +123,9 @@ function setupEventListeners() {
 
 function loadPageContent() {
     const page = getCurrentPage();
-    if (page === 'marketplace.html') loadBooks();
+    if(page==='marketplace.html' && localStorage.getItem('token')){
+ const q=sessionStorage.getItem('hu-query');sessionStorage.removeItem('hu-query');if(q){document.getElementById('searchInput').value=q;performSearch()}else loadBooks();
+}
     if (page === 'my-books.html') loadMyBooks();
 }
 
@@ -197,8 +196,12 @@ async function handleVerification(e) {
 // ==================== LOGIN ====================
 async function handleLogin(e) {
     e.preventDefault();
+    const btn=document.getElementById('loginBtn');
+    if(btn.disabled)return;
+    btn.disabled=true;
+    try {
 
-    const email = document.getElementById('email').value;
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
 
     const res = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -215,7 +218,8 @@ async function handleLogin(e) {
     localStorage.setItem('user', JSON.stringify(data.user));
     currentUser = data.user;
 
-    window.location.href = 'marketplace.html';
+    const next=sessionStorage.getItem('hu-next');sessionStorage.removeItem('hu-next');window.location.href=['add-book.html','messages.html','my-books.html'].includes(next)?next:'marketplace.html';
+    }catch{showToast('تعذّر الاتصال. حاول مرة أخرى.', 'error')}finally{btn.disabled=false}
 }
 
 
@@ -231,7 +235,9 @@ function logout() {
 }
 
 // ==================== BOOKS ====================
+let sequence=0;
 async function loadBooks() {
+    const requestId=++sequence;
     const token = localStorage.getItem('token');
 
     try {
@@ -242,8 +248,9 @@ async function loadBooks() {
         if (!response.ok) throw new Error('Failed to load books');
 
         const books = await response.json();
-        displayBooks(books);
+        if(requestId===sequence)displayBooks(books);
     } catch (err) {
+        if(requestId!==sequence)return;
         console.error('Error loading books:', err);
         showToast('فشل تحميل الكتب', 'error');
         document.getElementById('booksGrid').innerHTML = '<div class="empty-state"><div class="empty-icon">📚</div><h2>لا توجد كتب متاحة</h2></div>';
@@ -668,12 +675,13 @@ function setupFilters() {
     [searchInput, conditionFilter, priceMin, priceMax].forEach(element => {
         if (element) {
             element.addEventListener('input', performSearch);
-            element.addEventListener('change', performSearch);
+
         }
     });
 }
 
 async function performSearch() {
+    const requestId=++sequence;
     const searchTerm = document.getElementById('searchInput')?.value || '';
     const condition = document.getElementById('conditionFilter')?.value || '';
 
@@ -691,9 +699,9 @@ async function performSearch() {
         if (!response.ok) throw new Error('Search failed');
 
         const books = await response.json();
-        displayBooks(books);
+        if(requestId===sequence)displayBooks(books);
     } catch (err) {
-        console.error('Search error:', err);
+        if(requestId===sequence)showToast('تعذّر البحث. حاول مرة أخرى.', 'error');
     }
 }
 

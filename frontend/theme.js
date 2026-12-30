@@ -18,11 +18,11 @@
         return 'light';
     }
 
-    function applyTheme(theme) {
+    function applyTheme(theme,remember=true) {
         var t = theme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', t);
         document.documentElement.style.colorScheme = t;
-        try { localStorage.setItem(STORAGE_KEY, t); } catch (e) { /* ignore */ }
+        if(remember) try { localStorage.setItem(STORAGE_KEY, t); } catch (e) { /* ignore */ }
         syncToggleButtons(t);
         window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
     }
@@ -41,7 +41,8 @@
     }
 
     // Apply immediately (also safe if script is in head)
-    applyTheme(getPreferred());
+    applyTheme(getPreferred(),false);
+    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme(getPreferred(),false));
 
     window.HUTheme = {
         get: function () { return document.documentElement.getAttribute('data-theme') || 'light'; },

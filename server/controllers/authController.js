@@ -21,8 +21,8 @@ async function sendVerificationEmail(email, code, name, reset = false) {
     const emailTransporter = nodemailer.createTransport({
       service: process.env.EMAIL_SERVICE || "gmail",
       auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD,
+        user: process.env.EMAIL_USER.trim(),
+        pass: process.env.EMAIL_PASSWORD.trim(),
       },
     });
 
@@ -32,15 +32,16 @@ async function sendVerificationEmail(email, code, name, reset = false) {
       subject: reset
         ? "استعادة كلمة المرور - HU Book Exchange"
         : "🔐 رمز التحقق - HU Book Exchange",
+      text: (reset ? "رمز استعادة كلمة المرور" : "رمز التحقق") + " " + code + " — صالح لمدة 15 دقيقة.",
       html: `
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background:#f0f4ff;font-family:Arial,sans-serif;">
+<body style="margin:0;padding:0;background:#f4f5ef;font-family:Arial,sans-serif;">
   <div style="max-width:520px;margin:40px auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(102,126,234,.15);">
     
     <!-- Header -->
-    <div style="background:linear-gradient(135deg,#667eea,#764ba2);padding:36px 24px;text-align:center;">
+    <div style="background:linear-gradient(135deg,#126653,#103e38);padding:36px 24px;text-align:center;">
       <div style="font-size:48px;margin-bottom:8px;">📚</div>
       <h1 style="color:#fff;margin:0;font-size:22px;">منصة تبادل الكتب</h1>
       <p style="color:rgba(255,255,255,.8);margin:6px 0 0;font-size:14px;">جامعة الخليل</p>
@@ -54,19 +55,19 @@ async function sendVerificationEmail(email, code, name, reset = false) {
       </p>
 
       <!-- OTP Box -->
-      <div style="background:#f7f8ff;border:2px dashed #667eea;border-radius:16px;padding:24px;text-align:center;margin-bottom:28px;">
-        <div style="font-size:42px;font-weight:900;letter-spacing:12px;color:#667eea;font-family:monospace;">${code}</div>
-        <p style="color:#a0aec0;font-size:13px;margin:10px 0 0;">صالح لمدة <strong>15 دقيقة</strong></p>
+      <div style="background:#faf8ef;border:2px dashed #126653;border-radius:16px;padding:24px;text-align:center;margin-bottom:28px;">
+        <div dir="ltr" style="font-size:32px;font-weight:900;letter-spacing:5px;color:#126653;font-family:monospace;">${code}</div>
+        <p style="color:#536560;font-size:13px;margin:10px 0 0;">صالح لمدة <strong>15 دقيقة</strong></p>
       </div>
 
-      <p style="color:#a0aec0;font-size:13px;margin:0;">
-        إذا لم تقم بالتسجيل في منصتنا، يمكنك تجاهل هذا البريد بأمان.
+      <p style="color:#536560;font-size:13px;margin:0;">
+        إذا لم تطلب هذا الرمز، يمكنك تجاهل هذا البريد بأمان.
       </p>
     </div>
 
     <!-- Footer -->
-    <div style="background:#f7f8ff;padding:16px 32px;text-align:center;border-top:1px solid #e8eeff;">
-      <p style="color:#a0aec0;font-size:12px;margin:0;">© 2025 منصة تبادل الكتب · جامعة الخليل</p>
+    <div style="background:#faf8ef;padding:16px 32px;text-align:center;border-top:1px solid #e8eeff;">
+      <p style="color:#536560;font-size:12px;margin:0;">© منصة تبادل الكتب · جامعة الخليل</p>
     </div>
 
   </div>
